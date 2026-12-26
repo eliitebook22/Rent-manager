@@ -26,7 +26,7 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.example .
 
-      - name: Configure AndroidManifest and compileSdk 35
+      - name: Configure AndroidManifest and compileSdk 37
         run: |
           python3 -c '
           import os, re
@@ -56,15 +56,21 @@ jobs:
           with open(manifest_path, "w") as f:
               f.write(manifest)
 
-          # 2. Update compileSdk to 35 (supports both .kts and .gradle)
-          for gradle_path in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
-              if os.path.exists(gradle_path):
-                  with open(gradle_path, "r") as f:
-                      gradle = f.read()
-                  gradle = re.sub(r"compileSdk\s*=?\s*flutter\.compileSdkVersion", "compileSdk = 35", gradle)
-                  gradle = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", gradle)
-                  with open(gradle_path, "w") as f:
-                      f.write(gradle)
+          # 2. Force compileSdk = 37 in both .kts and .gradle
+          if os.path.exists("android/app/build.gradle.kts"):
+              with open("android/app/build.gradle.kts", "r") as f:
+                  gradle = f.read()
+              gradle = re.sub(r"compileSdk\s*=.*", "compileSdk = 37", gradle)
+              with open("android/app/build.gradle.kts", "w") as f:
+                  f.write(gradle)
+
+          if os.path.exists("android/app/build.gradle"):
+              with open("android/app/build.gradle", "r") as f:
+                  gradle = f.read()
+              gradle = re.sub(r"compileSdkVersion\s+.*", "compileSdkVersion 37", gradle)
+              gradle = re.sub(r"compileSdk\s*=.*", "compileSdk = 37", gradle)
+              with open("android/app/build.gradle", "w") as f:
+                  f.write(gradle)
           '
 
       - name: Install dependencies
