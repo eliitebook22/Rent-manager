@@ -26,12 +26,15 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.example .
 
-      - name: Enable WhatsApp, Call & SMS queries in AndroidManifest
+      - name: Configure AndroidManifest and compileSdk 35
         run: |
           python3 -c '
-          path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r") as f:
-              content = f.read()
+          import os, re
+
+          # 1. Add WhatsApp, Call, and SMS queries to AndroidManifest.xml
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
           queries = """    <queries>
                   <package android:name="com.whatsapp" />
                   <package android:name="com.whatsapp.w4b" />
@@ -49,9 +52,19 @@ jobs:
                   </intent>
               </queries>
               <application"""
-          content = content.replace("<application", queries, 1)
-          with open(path, "w") as f:
-              f.write(content)
+          manifest = manifest.replace("<application", queries, 1)
+          with open(manifest_path, "w") as f:
+              f.write(manifest)
+
+          # 2. Update compileSdk to 35 (supports both .kts and .gradle)
+          for gradle_path in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
+              if os.path.exists(gradle_path):
+                  with open(gradle_path, "r") as f:
+                      gradle = f.read()
+                  gradle = re.sub(r"compileSdk\s*=?\s*flutter\.compileSdkVersion", "compileSdk = 35", gradle)
+                  gradle = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", gradle)
+                  with open(gradle_path, "w") as f:
+                      f.write(gradle)
           '
 
       - name: Install dependencies
